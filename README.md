@@ -116,6 +116,6 @@ dompay/
 
 ---
 
-## Video Tutorial (YouTube — Maks. 5 Menit)
+## Video Tutorial
 
-- **Link Video:** *[Isi URL YouTube setelah video diunggah]*
+- https://youtu.be/LHW1jhjy1Vw
