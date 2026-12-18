@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dompay — Pembayaran Tagihan Multi-Layanan & Top-Up</title>
+  <meta
+    name="description"
+    content="Simulasi aplikasi web pembayaran tagihan PLN, PDAM, Internet, Seminar, Cicilan SPP/Biaya Kuliah, serta Pulsa & Paket Data."
+  />
+
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
+
+  <!-- Stylesheets (Terpisah dari HTML) -->
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/print.css" media="print" />
+
+  <!-- Optional CDN Libraries (QRIS, PDF Receipt, Spending Chart) -->
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
+    defer
+    crossorigin="anonymous"
+  ></script>
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
+    defer
+    crossorigin="anonymous"
+  ></script>
+  <script
+    src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"
+    defer
+    crossorigin="anonymous"
+  ></script>
+
+  <!-- App Scripts (Terpisah & Berurutan) -->
+  <script src="js/data.js" defer></script>
+  <script src="js/state.js" defer></script>
+  <script src="js/utils.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Loncat ke konten utama</a>
+
+  <div class="app-shell">
+    <!-- Desktop Sidebar Navigation (NIM Ganjil Focus) -->
+    <aside class="sidebar" aria-label="Navigasi utama Dompay">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.1"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2" />
+            <path d="M21 10h-5a2 2 0 0 0 0 4h5z" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">DOMPAY</span>
+          <span class="brand-tag">SMART WALLET</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" role="tablist" aria-orientation="vertical">
+        <button
+          type="button"
+          class="nav-item is-active"
+          role="tab"
+          id="tab-dashboard"
+          aria-selected="true"
+          aria-controls="view-dashboard"
+          data-view="dashboard"
+        >
+          <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
+          <span>Dashboard</span>
+        </button>
+
+        <button
+          type="button"
+          class="nav-item"
+          role="tab"
+          id="tab-bills"
+          aria-selected="false"
+          aria-controls="view-bills"
+          data-view="bills"
+        >
+          <i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i>
+          <span>Bayar Tagihan</span>
+        </button>
+
+        <button
+          type="button"
+          class="nav-item"
+          role="tab"
+          id="tab-spp"
+          aria-selected="false"
+          aria-controls="view-spp"
+          data-view="spp"
+        >
+          <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
+          <span>Biaya Kuliah / SPP</span>
+          <span class="nav-badge">VIP</span>
+        </button>
+
+        <button
+          type="button"
+          class="nav-item"
+          role="tab"
+          id="tab-pulsa"
+          aria-selected="false"
+          aria-controls="view-pulsa"
+          data-view="pulsa"
+        >
+          <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
+          <span>Pulsa & Paket Data</span>
+        </button>
+
+        <button
+          type="button"
+          class="nav-item"
+          role="tab"
+          id="tab-history"
+          aria-selected="false"
+          aria-controls="view-history"
+          data-view="history"
+        >
+          <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+          <span>Riwayat Transaksi</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-secondary">
+        <button
+          type="button"
+          class="nav-item nav-item--subtle"
+          role="tab"
+          id="tab-help"
+          aria-selected="false"
+          aria-controls="view-help"
+          data-view="help"
+        >
+          <i class="fa-regular fa-circle-question" aria-hidden="true"></i>
+          <span>Bantuan & FAQ</span>
+        </button>
+      </div>
+
+      <div class="sidebar-wallet-card">
+        <div class="wallet-label">Saldo Dompay (Simulasi)</div>
+        <div class="wallet-balance" id="sidebarBalance">Rp0</div>
+        <div class="wallet-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="btnOpenTopup">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Top-Up
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnResetDemo" title="Reset data simulasi">
+            <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Reset
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button
+            type="button"
+            class="icon-btn mobile-menu-btn"
+            id="btnMobileMenu"
+            aria-label="Buka menu navigasi"
+            aria-expanded="false"
+          >
+            <i class="fa-solid fa-bars" aria-hidden="true"></i>
+          </button>
+          <div>
+            <h1 class="page-title" id="pageTitle">Dashboard</h1>
+            <p class="page-subtitle" id="pageSubtitle">
+              Pusat kendali tagihan rutin, SPP kuliah, dan top-up instan.
+            </p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="status-pill" title="Mode simulasi client-side aktif">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Client-Side Node</span>
+          </div>
+
+          <button
+            type="button"
+            class="icon-btn"
+            id="btnThemeToggle"
+            aria-label="Ganti tema gelap atau terang"
+            aria-pressed="true"
+          >
+            <i class="fa-solid fa-sun" aria-hidden="true"></i>
+          </button>
+
+          <button
+            type="button"
+            class="profile-chip"
+            id="btnProfileModal"
+            aria-label="Profil pengguna simulasi"
+          >
+            <span class="avatar" id="userAvatar">DP</span>
+            <span class="profile-meta">
+              <strong id="userName">Mahasiswa UAS</strong>
+              <small id="userNimBadge">NIM Ganjil • Verified</small>
+            </span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Content Area -->
+      <main id="main-content" class="content" tabindex="-1">
+        <!-- 1. DASHBOARD / BERANDA -->
+        <section
+          id="view-dashboard"
+          class="view-section is-active"
+          role="tabpanel"
+          aria-labelledby="tab-dashboard"
+        >
+          <div class="promo-banner">
+            <div class="promo-content">
+              <span class="badge-glow">0% ADMIN PROMO</span>
+              <h2>Bayar Tagihan & SPP Tanpa Panik, Satu Layar Desktop.</h2>
+              <p>
+                Terinspirasi dari alur PLN Mobile, Tokopedia, DANA, LinkAja, dan ShopeePay—lengkap
+                dengan VA instan, QRIS 5 menit, struk cetak, dan penyimpanan <code>localStorage</code>.
+              </p>
+              <div class="promo-actions">
+                <button type="button" class="btn btn-primary" data-jump-view="spp">
+                  Cek Cicilan SPP
+                </button>
+                <button type="button" class="btn btn-outline" data-jump-view="bills">
+                  Bayar Tagihan Umum
+                </button>
+              </div>
+            </div>
+            <div class="promo-stats">
+              <div class="mini-kpi">
+                <span>Saldo Aktif</span>
+                <strong id="kpiBalance">Rp0</strong>
+              </div>
+              <div class="mini-kpi">
+                <span>Total Transaksi</span>
+                <strong id="kpiTxCount">0</strong>
+              </div>
+              <div class="mini-kpi">
+                <span>Pengeluaran Bulan Ini</span>
+                <strong id="kpiMonthSpend">Rp0</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-head">
+            <h2>Akses Cepat Layanan</h2>
+            <span class="hint-text">Klik kategori untuk langsung membuka form</span>
+          </div>
+
+          <div class="quick-grid">
+            <button type="button" class="quick-card" data-quick="bills:pln">
+              <span class="quick-icon"><i class="fa-solid fa-bolt"></i></span>
+              <strong>Listrik (PLN)</strong>
+              <small>ID Pelanggan 8–12 digit</small>
+            </button>
+            <button type="button" class="quick-card" data-quick="bills:pdam">
+              <span class="quick-icon"><i class="fa-solid fa-droplet"></i></span>
+              <strong>PDAM</strong>
+              <small>Air bersih bulanan</small>
+            </button>
+            <button type="button" class="quick-card" data-quick="bills:internet">
+              <span class="quick-icon"><i class="fa-solid fa-wifi"></i></span>
+              <strong>Internet & TV</strong>
+              <small>Fiber & paket rumah</small>
+            </button>
+            <button type="button" class="quick-card" data-quick="bills:seminar">
+              <span class="quick-icon"><i class="fa-solid fa-ticket"></i></span>
+              <strong>Seminar / Event</strong>
+              <small>Kode alfanumerik</small>
+            </button>
+            <button type="button" class="quick-card quick-card--accent" data-quick="spp:nim">
+              <span class="quick-icon"><i class="fa-solid fa-graduation-cap"></i></span>
+              <strong>Biaya Kuliah / SPP</strong>
+              <small>Multi-cicilan per NIM</small>
+            </button>
+            <button type="button" class="quick-card" data-quick="pulsa:all">
+              <span class="quick-icon"><i class="fa-solid fa-sim-card"></i></span>
+              <strong>Pulsa & Data</strong>
+              <small>6 provider Indonesia</small>
+            </button>
+          </div>
+
+          <div class="dashboard-split">
+            <article class="card">
+              <div class="card-header">
+                <h3>Nomor Tersimpan (Favorit)</h3>
+                <span class="badge-muted" id="savedBillersCount">0 tersimpan</span>
+              </div>
+              <div id="savedBillersList" class="saved-list"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h3>Aktivitas Terakhir</h3>
+                <button type="button" class="link-btn" data-jump-view="history">Lihat semua</button>
+              </div>
+              <div id="recentActivityList" class="activity-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 2. BAYAR TAGIHAN UMUM -->
+        <section
+          id="view-bills"
+          class="view-section"
+          role="tabpanel"
+          aria-labelledby="tab-bills"
+          hidden
+        >
+          <div class="category-tabs" role="tablist" aria-label="Kategori tagihan umum">
+            <button type="button" class="chip-tab is-active" role="tab" aria-selected="true" data-bill-cat="pln">
+              <i class="fa-solid fa-bolt"></i> Listrik (PLN)
+            </button>
+            <button type="button" class="chip-tab" role="tab" aria-selected="false" data-bill-cat="pdam">
+              <i class="fa-solid fa-droplet"></i> PDAM
+            </button>
+            <button type="button" class="chip-tab" role="tab" aria-selected="false" data-bill-cat="internet">
+              <i class="fa-solid fa-wifi"></i> Internet
+            </button>
+            <button type="button" class="chip-tab" role="tab" aria-selected="false" data-bill-cat="seminar">
+              <i class="fa-solid fa-ticket"></i> Seminar / Event
+            </button>
+          </div>
+
+          <div class="desktop-two-col">
+            <!-- Kolom Kiri: Form Inquiry -->
+            <article class="card">
+              <div class="card-header">
+                <h2 id="billFormTitle">Cek Tagihan Listrik (PLN)</h2>
+                <span class="badge-muted" id="billRuleBadge">8–12 digit angka</span>
+              </div>
+
+              <form id="billInquiryForm" novalidate>
+                <div class="form-group">
+                  <label for="billCustomerId">Nomor Pelanggan / ID / No. Referensi</label>
+                  <input
+                    type="text"
+                    id="billCustomerId"
+                    name="customerId"
+                    placeholder="Contoh: 512340019988"
+                    autocomplete="off"
+                    aria-describedby="billIdHelp billIdError"
+                  />
+                  <small id="billIdHelp" class="field-help">
+                    Wajib 8–12 karakter. Klik sampel di bawah untuk uji cepat.
+                  </small>
+                  <div id="billIdError" class="field-error" role="alert" aria-live="polite"></div>
+                </div>
+
+                <div class="sample-chips" id="billSampleChips" aria-label="Contoh ID pelanggan"></div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary" id="btnCheckBill">
+                    <i class="fa-solid fa-magnifying-glass"></i> Cek Tagihan
+                  </button>
+                  <button type="button" class="btn btn-ghost" id="btnSaveBiller">
+                    <i class="fa-regular fa-bookmark"></i> Simpan ID
+                  </button>
+                </div>
+              </form>
+            </article>
+
+            <!-- Kolom Kanan: Hasil Inquiry & Checkout -->
+            <article class="card" id="billResultPanel">
+              <div class="card-header">
+                <h3>Detail Tagihan & Pembayaran</h3>
+                <span class="badge-muted" id="billStatusBadge">Menunggu cek</span>
+              </div>
+
+              <div id="billInquiryLoading" class="loading-box" hidden>
+                <div class="spinner" aria-hidden="true"></div>
+                <p>Mengambil data tagihan dari pusat layanan...</p>
+              </div>
+
+              <div id="billEmptyState" class="empty-state">
+                <i class="fa-regular fa-file-lines"></i>
+                <p>Masukkan ID pelanggan lalu klik <strong>Cek Tagihan</strong> untuk melihat rincian.</p>
+              </div>
+
+              <div id="billDetailContent" hidden></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 3. BIAYA KULIAH / SPP (FITUR UNGGULAN) -->
+        <section
+          id="view-spp"
+          class="view-section"
+          role="tabpanel"
+          aria-labelledby="tab-spp"
+          hidden
+        >
+          <div class="desktop-two-col desktop-two-col--wide-left">
+            <div class="stack-gap">
+              <!-- Lookup NIM -->
+              <article class="card">
+                <div class="card-header">
+                  <h2>Cicilan Biaya Kuliah / SPP per NIM</h2>
+                  <span class="badge-glow">FITUR UNGGULAN</span>
+                </div>
+
+                <form id="sppNimForm" novalidate>
+                  <div class="form-row">
+                    <div class="form-group flex-grow">
+                      <label for="sppNimInput">Nomor Induk Mahasiswa (NIM — 12 digit)</label>
+                      <input
+                        type="text"
+                        id="sppNimInput"
+                        inputmode="numeric"
+                        maxlength="12"
+                        placeholder="Contoh: 202310001001"
+                        aria-describedby="sppNimError"
+                      />
+                      <div id="sppNimError" class="field-error" role="alert" aria-live="polite"></div>
+                    </div>
+                    <button type="submit" class="btn btn-primary align-end" id="btnLoadSpp">
+                      Lihat Tagihan Semester
+                    </button>
+                  </div>
+                </form>
+
+                <div class="sample-chips" id="sppSampleChips"></div>
+
+                <div id="sppLoading" class="loading-box" hidden>
+                  <div class="spinner" aria-hidden="true"></div>
+                  <p>Memuat daftar cicilan semester mahasiswa...</p>
+                </div>
+
+                <div id="sppStudentBanner" class="student-banner" hidden></div>
+
+                <div class="table-wrap" id="sppTableWrap" hidden>
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th scope="col" class="col-check">
+                          <input type="checkbox" id="sppSelectAll" aria-label="Pilih semua cicilan belum lunas" />
+                        </th>
+                        <th scope="col">No</th>
+                        <th scope="col">Deskripsi Cicilan</th>
+                        <th scope="col">Jumlah</th>
+                        <th scope="col">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="sppTableBody"></tbody>
+                  </table>
+                </div>
+              </article>
+
+              <!-- Lookup Kode Tagihan Spesifik -->
+              <article class="card">
+                <div class="card-header">
+                  <h3>Cek Kode / No. Tagihan Spesifik</h3>
+                  <span class="badge-muted">Single Invoice</span>
+                </div>
+                <form id="sppInvoiceForm" class="form-row" novalidate>
+                  <div class="form-group flex-grow">
+                    <label for="sppInvoiceInput">No. Tagihan / Kode Tagihan</label>
+                    <input
+                      type="text"
+                      id="sppInvoiceInput"
+                      placeholder="Contoh: 986248962486438"
+                      aria-describedby="sppInvoiceError"
+                    />
+                    <div id="sppInvoiceError" class="field-error" role="alert" aria-live="polite"></div>
+                  </div>
+                  <button type="submit" class="btn btn-outline align-end">Cek Kode</button>
+                </form>
+                <div id="sppInvoiceResult" class="invoice-preview" hidden></div>
+              </article>
+            </div>
+
+            <!-- Panel Kanan: Kalkulator Multi-Cicilan & Metode Bayar SPP -->
+            <aside class="card sticky-panel">
+              <div class="card-header">
+                <h3>Ringkasan Pembayaran SPP</h3>
+                <span class="badge-muted" id="sppSelectedCount">0 item dipilih</span>
+              </div>
+              <div id="sppSummaryContent" class="summary-box">
+                <p class="empty-inline">Pilih satu atau lebih cicilan berstatus <strong>Belum Lunas</strong>.</p>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- 4. ISI PULSA & PAKET DATA -->
+        <section
+          id="view-pulsa"
+          class="view-section"
+          role="tabpanel"
+          aria-labelledby="tab-pulsa"
+          hidden
+        >
+          <div class="desktop-two-col">
+            <article class="card">
+              <div class="card-header">
+                <h2>Isi Pulsa & Paket Data</h2>
+                <span class="badge-muted" id="detectedProviderBadge">Auto-detect prefix</span>
+              </div>
+
+              <div class="provider-grid" id="providerGrid" role="radiogroup" aria-label="Pilih provider"></div>
+
+              <form id="pulsaForm" novalidate>
+                <div class="form-group">
+                  <label for="pulsaPhone">Nomor HP Tujuan (08xx, 10–13 digit)</label>
+                  <input
+                    type="tel"
+                    id="pulsaPhone"
+                    inputmode="numeric"
+                    maxlength="13"
+                    placeholder="Contoh: 081234567890"
+                    aria-describedby="pulsaPhoneError"
+                  />
+                  <div id="pulsaPhoneError" class="field-error" role="alert" aria-live="polite"></div>
+                </div>
+
+                <div class="segmented-tabs" role="tablist" aria-label="Jenis pengisian">
+                  <button type="button" class="seg-btn is-active" data-pulsa-mode="pulsa">Pulsa Reguler</button>
+                  <button type="button" class="seg-btn" data-pulsa-mode="data">Paket Data</button>
+                </div>
+
+                <div id="pulsaNominalSection">
+                  <div class="nominal-grid" id="nominalGrid"></div>
+                  <div class="form-group">
+                    <label for="customNominal">Atau Nominal Kustom (Rp10.000 – Rp1.000.000)</label>
+                    <input
+                      type="number"
+                      id="customNominal"
+                      min="10000"
+                      max="1000000"
+                      step="1000"
+                      placeholder="Masukkan nominal manual"
+                    />
+                  </div>
+                </div>
+
+                <div id="dataPackageSection" hidden>
+                  <div class="package-grid" id="packageGrid"></div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block" id="btnPreviewPulsa">
+                  Lanjut ke Preview Pembayaran
+                </button>
+              </form>
+            </article>
+
+            <article class="card" id="pulsaPreviewPanel">
+              <div class="card-header">
+                <h3>Preview & Metode Bayar</h3>
+                <span class="badge-muted">Siap checkout</span>
+              </div>
+              <div id="pulsaPreviewContent" class="empty-state">
+                <i class="fa-solid fa-signal"></i>
+                <p>Pilih provider, nomor HP, dan nominal/paket untuk melihat preview transaksi.</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 5. RIWAYAT TRANSAKSI -->
+        <section
+          id="view-history"
+          class="view-section"
+          role="tabpanel"
+          aria-labelledby="tab-history"
+          hidden
+        >
+          <div class="history-toolbar card">
+            <div class="filter-group">
+              <input
+                type="search"
+                id="historySearch"
+                placeholder="Cari ID pelanggan, NIM, kode struk, atau kategori..."
+                aria-label="Cari riwayat transaksi"
+              />
+              <select id="historyCategoryFilter" aria-label="Filter kategori">
+                <option value="all">Semua Kategori</option>
+                <option value="pln">PLN</option>
+                <option value="pdam">PDAM</option>
+                <option value="internet">Internet</option>
+                <option value="seminar">Seminar</option>
+                <option value="spp">SPP / Kuliah</option>
+                <option value="pulsa">Pulsa & Data</option>
+                <option value="topup">Top-Up Saldo</option>
+              </select>
+              <select id="historyMethodFilter" aria-label="Filter metode pembayaran">
+                <option value="all">Semua Metode</option>
+                <option value="va">Virtual Account</option>
+                <option value="qris">QRIS</option>
+                <option value="teller">Teller / Kasir</option>
+                <option value="saldo">Saldo Dompay</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="desktop-two-col desktop-two-col--wide-left">
+            <article class="card">
+              <div class="card-header">
+                <h2>Daftar Transaksi</h2>
+                <span class="badge-muted" id="historyCountLabel">0 transaksi</span>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Kode Struk</th>
+                      <th scope="col">Tanggal</th>
+                      <th scope="col">Layanan / Tujuan</th>
+                      <th scope="col">Metode</th>
+                      <th scope="col">Total</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="historyTableBody"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h3>Statistik Pengeluaran</h3>
+                <span class="badge-muted">Chart.js</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="spendingChart" aria-label="Grafik pengeluaran per kategori"></canvas>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- OPTIONAL: BANTUAN / FAQ -->
+        <section
+          id="view-help"
+          class="view-section"
+          role="tabpanel"
+          aria-labelledby="tab-help"
+          hidden
+        >
+          <article class="card">
+            <h2>Bantuan & FAQ Simulasi Dompay</h2>
+            <div class="faq-list">
+              <details open>
+                <summary>Apakah transaksi dan saldo di Dompay bersifat nyata?</summary>
+                <p>
+                  Tidak. Seluruh saldo, tagihan, nomor VA, QRIS, dan riwayat tersimpan secara lokal di
+                  <code>localStorage</code> browser untuk keperluan tugas UAS.
+                </p>
+              </details>
+              <details>
+                <summary>Bagaimana cara menguji fitur Cicilan SPP per NIM?</summary>
+                <p>
+                  Buka menu <strong>Biaya Kuliah / SPP</strong>, pilih salah satu chip NIM contoh (misalnya
+                  <code>202310001001</code>), centang beberapa cicilan yang berstatus <em>Belum Lunas</em>,
+                  lalu lanjutkan ke pembayaran.
+                </p>
+              </details>
+              <details>
+                <summary>Bagaimana cara mencetak atau mengunduh bukti pembayaran?</summary>
+                <p>
+                  Setelah pembayaran sukses—atau dari tombol <strong>Struk</strong> di Riwayat Transaksi—klik
+                  <strong>Cetak (Print)</strong> untuk <code>window.print()</code> atau <strong>Unduh PDF</strong>.
+                </p>
+              </details>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Notification Live Region -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Modal Utama (Checkout, Top-Up, Profil, Struk) -->
+  <div
+    id="appModal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTitle"
+    hidden
+  >
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modalTitle">Konfirmasi</h2>
+        <button type="button" class="icon-btn" id="btnCloseModal" aria-label="Tutup modal">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+      <div id="modalFooter" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- Dedicated Printable Receipt Area (print.css) -->
+  <section id="printReceiptArea" class="print-receipt" aria-hidden="true"></section>
+</body>
+</html>
